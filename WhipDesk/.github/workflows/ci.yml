@@ -1,0 +1,84 @@
+name: CI
+
+# Runs on every PR and push to main: typecheck + unit tests (incl. the auth-handshake
+# integration test) on all three host platforms, both build pipelines, a production-deps
+# vulnerability audit, and a gate proving `npm install -g whipdesk` shows users no deprecation
+# warnings. Actions are pinned by commit SHA (supply-chain hygiene).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - run: npm ci
+
+      - name: Typecheck (all workspaces)
+        run: npm run typecheck
+
+      - name: Unit + integration tests
+        run: npm test
+
+      - name: Build web controller (Vite)
+        run: npm run build:web
+
+      - name: Build agent bundle (esbuild)
+        run: npm run build:bundle --workspace whipdesk
+
+  audit:
+    name: npm audit (production deps)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - run: npm ci
+
+      # Hard gate: the REQUIRED production deps must be clean. Optional deps (werift, sharp, libnut)
+      # carry upstream advisories with no fixed release (e.g. `ip` via werift-ice) — those are
+      # reported below without failing the build, and Dependabot picks up fixes when they ship.
+      - name: Audit required production dependencies (gate)
+        run: npm audit --omit=dev --omit=optional --audit-level=high
+
+      - name: Audit all dependencies (report only)
+        run: npm audit || true
+
+  install-warnings:
+    name: No deprecated deps (npm install -g)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Hard gate: `npm install -g whipdesk` must show users ZERO deprecation warnings. Packs the
+      # published package and installs it into a throwaway project with only production deps, failing
+      # if npm prints any `npm warn deprecated`. Deprecation status is per package@version, so this
+      # one ubuntu run represents macOS/Windows installs too (brew/scoop/winget ship the pre-built
+      # SEA and never run npm install). See the script header for the full rationale.
+      - name: Assert clean production install tree
+        run: npm run check:install-clean --workspace whipdesk

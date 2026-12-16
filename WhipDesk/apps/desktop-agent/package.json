@@ -1,0 +1,65 @@
+{
+  "name": "whipdesk",
+  "version": "1.0.6",
+  "type": "module",
+  "description": "Open-source remote access for AI coding agents and dev machines, controlled from a phone.",
+  "license": "AGPL-3.0",
+  "homepage": "https://whipdesk.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BinaryBananaLLC/WhipDesk.git",
+    "directory": "apps/desktop-agent"
+  },
+  "bin": {
+    "whipdesk": "dist/agent.cjs"
+  },
+  "files": [
+    "dist/agent.cjs",
+    "dist/mobile-web",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "dev": "tsx watch src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/security/pin.test.ts src/monitor/state.test.ts src/transport/session.test.ts src/capture/encoder.test.ts",
+    "build:bundle": "node scripts/build-bundle.mjs",
+    "build:sea": "node scripts/build-sea.mjs",
+    "check:install-clean": "node scripts/check-install-clean.mjs",
+    "prepublishOnly": "node scripts/build-bundle.mjs"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "ffmpeg-static": "^5.3.0",
+    "qrcode-terminal": "^0.12.0",
+    "ws": "^8.21.3"
+  },
+  "optionalDependencies": {
+    "@nut-tree-fork/libnut-darwin": "2.7.5",
+    "@nut-tree-fork/libnut-linux": "2.7.5",
+    "@nut-tree-fork/libnut-win32": "2.7.5",
+    "sharp": "^0.35.4",
+    "werift": "^0.24.4"
+  },
+  "devDependencies": {
+    "@nut-tree-fork/nut-js": "^4.2.0",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.4.0",
+    "@types/qrcode-terminal": "^0.12.2",
+    "@types/ws": "^8.5.12",
+    "@whipdesk/protocol": "*",
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6",
+    "punycode": "^2.3.1",
+    "screenshot-desktop": "^1.15.6",
+    "tsx": "^4.23.12",
+    "typescript": "^7.0.2"
+  }
+}
